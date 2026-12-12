@@ -88,7 +88,8 @@ export function PageHero({
           className="intro-rise mt-8 -ml-1 font-display text-[clamp(3.6rem,11.5vw,10rem)] leading-[0.86] tracking-[-0.035em] text-ink italic md:mt-10"
           style={{ fontVariationSettings: "'SOFT' 100, 'WONK' 1" }}
         >
-          {en}
+          {/* 斜体のはみ出しが切れないよう、少し内側に余白を持たせて模様を切り抜く */}
+          <span className="text-wagyu -mx-[0.08em] px-[0.08em] pb-[0.06em]">{en}</span>
         </p>
         <h1
           className="intro-rise palt mt-5 flex items-center gap-3 text-[clamp(1.5rem,3vw,2.4rem)]"
@@ -118,6 +119,7 @@ export function PageHero({
               alt={imageAlt}
               fill
               preload
+              data-parallax=""
               sizes="(min-width: 1320px) 1224px, 92vw"
               className="object-cover"
               style={{ objectPosition: imagePosition }}

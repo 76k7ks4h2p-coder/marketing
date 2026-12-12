@@ -54,7 +54,12 @@ export function describeAngle(deg: number) {
 export type TurntableHandle = {
   /** 指定した角度（0 = 正面）へ、近い方向回りでくるっと回る */
   rotateTo: (deg: number) => void
+  /** 「ぎゅっ」と押して離す（キーボードやボタンから） */
+  squeeze: () => void
 }
+
+/** 押してから、この距離（px）より動かしたら「回す」操作とみなす */
+const DRAG_THRESHOLD = 6
 
 type Props = {
   ref?: Ref<TurntableHandle>
@@ -70,10 +75,18 @@ type Props = {
   scrollDegrees?: number
   /** 「ドラッグで回してね」の案内を出す */
   showHint?: boolean
+  /** 案内の文言 */
+  hint?: string
+  /** 押すと「ぎゅっ」とつぶれて、離すと弾む */
+  squeezable?: boolean
+  /** 「ぎゅっ」が 1 回終わるたびに呼ばれる */
+  onSqueeze?: () => void
   /** 角度が変わったとき（表示コマが変わったとき）に呼ばれる */
   onAngleChange?: (deg: number) => void
   /** 画像の代替テキストに使う名前 */
   label: string
+  /** マウスを乗せたときのカーソルのラベル（「英語|日本語」） */
+  cursorLabel?: string
   sizes?: string
 }
 
@@ -86,12 +99,18 @@ export function MascotTurntable({
   scrollTargetId,
   scrollDegrees = 180,
   showHint = true,
+  hint = 'ドラッグでくるっと回せます',
+  squeezable = false,
+  onSqueeze,
   onAngleChange,
   label,
+  cursorLabel = 'Drag|まわす',
   sizes = '(min-width: 1024px) 40vw, 80vw',
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const squashRef = useRef<HTMLDivElement>(null)
+  const fxRef = useRef<HTMLDivElement>(null)
   const [canvasReady, setCanvasReady] = useState(false)
   const [interacted, setInteracted] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -111,10 +130,26 @@ export function MascotTurntable({
     raf: 0,
     visible: false,
     reduced: false,
-    drag: null as null | { id: number; x: number; t: number; samples: { x: number; t: number }[] },
+    drag: null as null | {
+      id: number
+      x: number
+      startX: number
+      startY: number
+      moved: boolean
+      t: number
+      samples: { x: number; t: number }[]
+    },
     tween: null as null | { from: number; to: number; start: number; dur: number },
+    // 「ぎゅっ」：つぶれ具合（正でつぶれる・負で伸びる）とその速さ、目標値
+    sq: 0,
+    sqV: 0,
+    sqTarget: 0,
   })
-  const controls = useRef<{ kick: () => void; load: () => void } | null>(null)
+  const controls = useRef<{ kick: () => void; load: () => void; squeeze: () => void } | null>(null)
+  const onSqueezeRef = useRef(onSqueeze)
+  useEffect(() => {
+    onSqueezeRef.current = onSqueeze
+  }, [onSqueeze])
 
   useImperativeHandle(
     ref,
@@ -133,6 +168,9 @@ export function MascotTurntable({
         setInteracted(true)
         controls.current?.load()
         controls.current?.kick()
+      },
+      squeeze() {
+        controls.current?.squeeze()
       },
     }),
     [],
@@ -230,6 +268,19 @@ export function MascotTurntable({
         active = true
       }
 
+      // 「ぎゅっ」：ばねでつぶれ具合を目標へ近づける
+      if (st.sqTarget !== 0 || Math.abs(st.sq) > 0.002 || Math.abs(st.sqV) > 0.002) {
+        const step = dt / 1000
+        st.sqV += (380 * (st.sqTarget - st.sq) - 16 * st.sqV) * step
+        st.sq += st.sqV * step
+        const squash = squashRef.current
+        if (squash) {
+          const k = Math.max(-0.7, Math.min(1.2, st.sq))
+          squash.style.transform = `scale(${(1 + 0.13 * k).toFixed(4)}, ${(1 - 0.17 * k).toFixed(4)})`
+        }
+        active = true
+      }
+
       // カーソル追従（ゆるやかに近づける）
       const diff = st.lookTarget - st.look
       if (Math.abs(diff) > 0.05) {
@@ -246,6 +297,80 @@ export function MascotTurntable({
         st.lastTime = 0
         st.raf = requestAnimationFrame(tick)
       }
+    }
+
+    // ── 「ぎゅっ」──
+    const burst = () => {
+      const layer = fxRef.current
+      if (!layer || st.reduced) return
+      const bubble = document.createElement('span')
+      bubble.className = 'squeeze-bubble'
+      bubble.textContent = 'ぎゅっ！'
+      layer.append(bubble)
+      bubble
+        .animate(
+          [
+            { transform: 'translate(-50%, 0) scale(0.4) rotate(-8deg)', opacity: 0 },
+            {
+              transform: 'translate(-50%, -70%) scale(1.08) rotate(-4deg)',
+              opacity: 1,
+              offset: 0.3,
+            },
+            { transform: 'translate(-50%, -120%) scale(1) rotate(-4deg)', opacity: 0 },
+          ],
+          { duration: 1100, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+        )
+        .finished.then(
+          () => bubble.remove(),
+          () => bubble.remove(),
+        )
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElement('span')
+        p.className = i % 2 ? 'squeeze-particle is-heart' : 'squeeze-particle'
+        if (i % 2) p.textContent = '♥'
+        const angle = ((-90 + (i - 4.5) * 24 + (Math.random() * 12 - 6)) * Math.PI) / 180
+        const dist = 70 + Math.random() * 70
+        layer.append(p)
+        p.animate(
+          [
+            { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 1 },
+            {
+              transform: `translate(calc(-50% + ${(Math.cos(angle) * dist).toFixed(1)}px), calc(-50% + ${(Math.sin(angle) * dist).toFixed(1)}px)) scale(1)`,
+              opacity: 0,
+            },
+          ],
+          { duration: 750 + Math.random() * 350, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
+        ).finished.then(
+          () => p.remove(),
+          () => p.remove(),
+        )
+      }
+    }
+    const press = () => {
+      if (!squeezable || st.reduced) return
+      st.sqTarget = 1
+      kick()
+    }
+    const release = (completed: boolean) => {
+      if (!squeezable) return
+      st.sqTarget = 0
+      if (!completed) {
+        kick()
+        return
+      }
+      if (!st.reduced) st.sqV = -7.5 // 離した勢いで、ぽよんと伸びる
+      burst()
+      onSqueezeRef.current?.()
+      kick()
+    }
+    const squeezeOnce = () => {
+      if (!squeezable) return
+      if (st.reduced) {
+        release(true)
+        return
+      }
+      press()
+      window.setTimeout(() => release(true), 160)
     }
 
     // ── フレームの読み込み（ページの読み込みが落ち着いてから、粗い角度順に）──
@@ -288,7 +413,7 @@ export function MascotTurntable({
       }
     }
 
-    controls.current = { kick, load: () => void startLoading() }
+    controls.current = { kick, load: () => void startLoading(), squeeze: squeezeOnce }
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -333,16 +458,32 @@ export function MascotTurntable({
     const degPerPx = () => 360 / (stage.getBoundingClientRect().width * 1.6)
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return
-      st.drag = { id: e.pointerId, x: e.clientX, t: performance.now(), samples: [] }
+      st.drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        t: performance.now(),
+        samples: [],
+      }
       st.velocity = 0
       st.idleSince = performance.now()
       stage.setPointerCapture(e.pointerId)
       setDragging(true)
       setInteracted(true)
+      press()
       void startLoading()
     }
     const onMove = (e: PointerEvent) => {
       if (!st.drag || e.pointerId !== st.drag.id) return
+      if (
+        !st.drag.moved &&
+        Math.hypot(e.clientX - st.drag.startX, e.clientY - st.drag.startY) > DRAG_THRESHOLD
+      ) {
+        st.drag.moved = true
+        release(false) // 動かしたら「回す」操作。つぶれをほどく
+      }
       const now = performance.now()
       const dx = e.clientX - st.drag.x
       st.base += dx * degPerPx()
@@ -359,7 +500,9 @@ export function MascotTurntable({
       const moved = recent.reduce((sum, p) => sum + p.x, 0)
       const span = recent.length > 1 ? now - recent[0].t : 0
       st.velocity = !st.reduced && span > 0 ? Math.max(-1.2, Math.min(1.2, moved / span)) : 0
+      const tapped = !st.drag.moved && e.type === 'pointerup'
       st.drag = null
+      if (st.sqTarget !== 0 || tapped) release(tapped)
       st.idleSince = now
       setDragging(false)
       kick()
@@ -377,7 +520,11 @@ export function MascotTurntable({
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') st.base -= step
       else if (e.key === 'Home') st.base -= mod(angle(), 360)
       else if (e.key === 'End') st.base += 180 - mod(angle(), 360)
-      else handled = false
+      else if (squeezable && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault()
+        if (!e.repeat) squeezeOnce()
+        return
+      } else handled = false
       if (handled) {
         e.preventDefault()
         st.velocity = 0
@@ -421,7 +568,7 @@ export function MascotTurntable({
       document.removeEventListener('visibilitychange', onVisibility)
       media.removeEventListener('change', onMotionChange)
     }
-  }, [autoRotate, followPointer, priority, scrollDegrees, scrollTargetId])
+  }, [autoRotate, followPointer, priority, scrollDegrees, scrollTargetId, squeezable])
 
   return (
     <div className={`relative select-none ${className}`}>
@@ -434,6 +581,7 @@ export function MascotTurntable({
         ref={stageRef}
         role="slider"
         tabIndex={0}
+        data-cursor={cursorLabel}
         aria-label={`${label}（左右にドラッグ、または矢印キーで回転できます）`}
         aria-valuemin={0}
         aria-valuemax={355}
@@ -444,27 +592,36 @@ export function MascotTurntable({
         }`}
         style={{ aspectRatio: `${FRAME_W} / ${FRAME_H}` }}
       >
-        <div className="absolute inset-0 motion-safe:animate-[bob_5s_ease-in-out_infinite]">
-          <Image
-            src={poster}
-            alt={label}
-            fill
-            sizes={sizes}
-            preload={priority}
-            loading={priority ? 'eager' : 'lazy'}
-            draggable={false}
-            className={`object-contain transition-opacity duration-300 ${
-              canvasReady && (interacted || valueNow !== 0) ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-          <canvas
-            ref={canvasRef}
-            aria-hidden="true"
-            className={`absolute inset-0 size-full transition-opacity duration-300 ${
-              canvasReady && (interacted || valueNow !== 0) ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+        <div ref={squashRef} className="absolute inset-0 origin-[50%_94%]">
+          <div className="absolute inset-0 motion-safe:animate-[bob_5s_ease-in-out_infinite]">
+            <Image
+              src={poster}
+              alt={label}
+              fill
+              sizes={sizes}
+              preload={priority}
+              loading={priority ? 'eager' : 'lazy'}
+              draggable={false}
+              className={`object-contain transition-opacity duration-300 ${
+                canvasReady && (interacted || valueNow !== 0) ? 'opacity-0' : 'opacity-100'
+              }`}
+            />
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className={`absolute inset-0 size-full transition-opacity duration-300 ${
+                canvasReady && (interacted || valueNow !== 0) ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </div>
         </div>
+        {squeezable ? (
+          <div
+            ref={fxRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[38%] left-1/2 size-0"
+          />
+        ) : null}
       </div>
       {showHint ? (
         <p
@@ -474,7 +631,7 @@ export function MascotTurntable({
           }`}
         >
           <RotateIcon className="size-4 text-pink-deep motion-safe:animate-[hint-nudge_1.6s_ease-in-out_infinite]" />
-          ドラッグでくるっと回せます
+          {hint}
         </p>
       ) : null}
     </div>

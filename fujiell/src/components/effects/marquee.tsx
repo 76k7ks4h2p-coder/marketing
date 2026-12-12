@@ -10,7 +10,11 @@ type Props = {
 /** 横に流れ続ける帯。読み上げは 1 回分だけにし、マウスを乗せると止まる */
 export function Marquee({ items, className = '', separator }: Props) {
   const row = (hidden: boolean) => (
-    <div aria-hidden={hidden || undefined} className="flex shrink-0 items-center">
+    <div
+      aria-hidden={hidden || undefined}
+      data-scroll-skew=""
+      className="flex shrink-0 items-center"
+    >
       {items.map((item, i) => (
         <Fragment key={i}>
           <span className="px-6 whitespace-nowrap md:px-10">{item}</span>

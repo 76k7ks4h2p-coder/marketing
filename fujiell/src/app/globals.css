@@ -22,6 +22,8 @@
   --color-night: #1c1512;
   --color-night-2: #2a201c;
   --color-night-3: #3a2d27;
+  /* 和牛の赤身（WebGL が使えないときの霜降りの代わり） */
+  --color-meat: #7a121d;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -211,6 +213,58 @@
   }
 }
 
+@keyframes parallax {
+  from {
+    transform: translateY(-7%) scale(1.16);
+  }
+  to {
+    transform: translateY(7%) scale(1.16);
+  }
+}
+
+/* ─── 霜降りの文字 ─────────────────────────────────────────
+ * トップのシェーダーと同じ式で描いた和牛の模様（静止画）を、文字の形で切り抜く。
+ * 模様の大きさは文字サイズ（em）基準なので、短い語でも長い語でもサシの細かさがそろう。
+ */
+
+@keyframes marble-drift {
+  from {
+    background-position: 0% 30%;
+  }
+  to {
+    background-position: 100% 70%;
+  }
+}
+
+@layer components {
+  .text-wagyu {
+    background: #7a121d url('../assets/textures/wagyu-ink.webp') 0% 30% / 9em auto no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .text-wagyu-light {
+    background-image: url('../assets/textures/wagyu-light.webp');
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .text-wagyu {
+      animation: marble-drift 26s ease-in-out infinite alternate;
+    }
+  }
+
+  /* 強制カラー（ハイコントラスト）では背景が消えるので、ふつうの文字に戻す */
+  @media (forced-colors: active) {
+    .text-wagyu {
+      background: none;
+      color: CanvasText;
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     [data-reveal] {
@@ -233,6 +287,12 @@
     [data-reveal='scale'] {
       animation-name: reveal-scale;
       animation-range: entry 0% cover 35%;
+    }
+
+    /* 枠の中で写真だけがゆっくり逆方向に動く（奥行きのある視差） */
+    [data-parallax] {
+      animation: parallax linear both;
+      animation-timeline: view();
     }
 
     /* 文章が 1 語ずつ灯っていく（.scroll-words 内の span に --i を振る） */
@@ -297,6 +357,44 @@
   }
 }
 
+/* 「ぎゅっ」としたときに飛び出す吹き出しとハート（JS で生成して、アニメーション後に消す） */
+@layer components {
+  .squeeze-bubble {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 0.35em 0.9em 0.4em;
+    border-radius: 999px;
+    background: var(--color-pink-deep);
+    color: var(--color-cream);
+    font-family: var(--font-maru);
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    box-shadow: 0 12px 30px -12px rgb(120 30 40 / 0.6);
+  }
+
+  .squeeze-particle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: var(--color-pink);
+  }
+
+  .squeeze-particle.is-heart {
+    width: auto;
+    height: auto;
+    background: none;
+    color: var(--color-pink-deep);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+}
+
 @keyframes plate-spin {
   to {
     transform: rotate(360deg);
@@ -327,10 +425,18 @@
   }
 }
 
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8%) scale(0.7);
+  }
+}
+
+/* --d：要素ごとの遅れ（ms）/ --intro-offset：初回イントロの間だけ全体を後ろへずらす */
 @layer components {
   .intro-rise {
     animation: rise 1s var(--ease-out-expo) both;
-    animation-delay: calc(var(--d, 0) * 1ms);
+    animation-delay: calc((var(--d, 0) + var(--intro-offset, 0)) * 1ms);
   }
 
   .intro-clip {
@@ -343,8 +449,254 @@
   .intro-clip > span {
     display: inline-block;
     animation: rise-clip 1.1s var(--ease-out-expo) both;
-    animation-delay: calc(var(--d, 0) * 1ms);
+    animation-delay: calc((var(--d, 0) + var(--intro-offset, 0)) * 1ms);
   }
+
+  .intro-pop {
+    transform-origin: 50% 100%;
+    animation: pop-in 1.1s var(--ease-spring) both;
+    animation-delay: calc((var(--d, 0) + var(--intro-offset, 0)) * 1ms);
+  }
+}
+
+/* ─── Home hero：霜降りの文字 ──────────────────────────────
+ * .hero-word は背面の霜降り（WebGL）を「抜いて」見せる黒い文字。
+ * ピリオド（.hero-dot）の中の .hero-flood が円形に広がると、画面が霜降りで満たされる。
+ */
+
+@property --year {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 1946;
+}
+
+.hero {
+  --fs: clamp(4.4rem, 25vw, 13rem);
+  --hero-top: 5.5rem;
+}
+
+@media (width >= 64rem) {
+  .hero {
+    --fs: min(19vw, 33svh, 22rem);
+    --hero-top: max(6rem, 12svh);
+  }
+}
+
+.hero-stage {
+  position: relative;
+}
+
+.hero[data-pin] {
+  height: 240lvh;
+}
+
+.hero[data-pin] .hero-stage {
+  position: sticky;
+  top: 0;
+}
+
+.hero-word {
+  color: #000;
+  font-family: var(--font-display);
+  font-size: var(--fs);
+  font-style: italic;
+  font-variation-settings:
+    'wght' 560,
+    'SOFT' 100,
+    'WONK' 1;
+  letter-spacing: -0.045em;
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+.hero-line {
+  display: block;
+}
+
+.hero-line > span {
+  display: inline-block;
+  animation: word-in 1.3s var(--ease-out-expo) both;
+}
+
+.hero-line + .hero-line > span {
+  animation-delay: 120ms;
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.12em);
+  }
+}
+
+.hero-dot {
+  position: relative;
+  display: inline-block;
+  width: 0.19em;
+  height: 0.19em;
+  margin-left: 0.03em;
+  border-radius: 50%;
+  background: #000;
+}
+
+.hero-flood {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 400vmax;
+  height: 400vmax;
+  translate: -50% -50%;
+  background: #000;
+  clip-path: circle(calc(var(--flood, 0) * 150vmax) at 50% 50%);
+}
+
+/* 文字 2 行ぶんの高さを確保し、和文のコピーを続ける（広い画面では「Meal.」の左に並べる） */
+.hero-grid {
+  display: grid;
+  grid-template-rows: calc(var(--fs) * 0.8) calc(var(--fs) * 0.8) auto;
+}
+
+.hero-copy {
+  grid-row: 3;
+  margin-top: 1.25rem;
+}
+
+/* スマホのツールバーに隠れないよう、本文は小さいほうのビューポート（svh）に収める */
+.hero-body {
+  padding-bottom: calc(100lvh - 100svh);
+}
+
+.hero-mascot {
+  position: relative;
+  width: clamp(7rem, (100svh - 31rem) * 0.78, min(60vw, 24rem));
+  margin: auto auto 0;
+  padding-bottom: 1.25rem;
+}
+
+.hero-badge {
+  display: none;
+}
+
+@media (width >= 64rem) {
+  .hero-copy {
+    grid-row: 2;
+    align-self: center;
+    max-width: calc(100% - var(--fs) * 2.55);
+    margin-top: 0;
+  }
+
+  .hero-mascot {
+    position: absolute;
+    right: calc(max(0px, (100vw - 1320px) / 2) + clamp(1.25rem, 4vw, 3rem) + var(--fs) * 0.62);
+    bottom: 3svh;
+    width: min(36svh, 22rem);
+    margin: 0;
+    padding: 0;
+  }
+
+  .hero-badge {
+    position: absolute;
+    top: calc(var(--hero-top) + var(--fs) * 0.04);
+    right: calc(max(0px, (100vw - 1320px) / 2) + clamp(1.25rem, 4vw, 3rem));
+    display: block;
+    width: calc(var(--fs) * 0.56);
+    aspect-ratio: 1;
+    color: var(--color-ink-2);
+  }
+}
+
+/* スマホではリード文を省いてマスコットの場所をあける（同じ内容は次の章「私たちについて」にある） */
+@media (width < 48rem) {
+  .hero-lead {
+    display: none;
+  }
+}
+
+.hero[data-pin] .hero-fade {
+  opacity: clamp(0, 1 - var(--p, 0) * 5, 1);
+  transform: translateY(calc(var(--p, 0) * -12vh));
+}
+
+.hero-statement {
+  display: none;
+}
+
+.hero[data-pin] .hero-statement {
+  --s: clamp(0, (var(--p, 0) - 0.62) * 5, 1);
+  display: grid;
+  opacity: var(--s);
+  transform: translateY(calc((1 - var(--s)) * 5vh));
+}
+
+/* イントロ：画面いっぱいの霜降り → ピリオドへ吸い込まれる */
+.hero-hud {
+  display: none;
+}
+
+.hero-year {
+  counter-reset: year var(--year);
+  animation: year-count 1s cubic-bezier(0.5, 0, 0.15, 1) 0.1s both;
+}
+
+.hero-year::after {
+  content: counter(year);
+}
+
+@keyframes year-count {
+  from {
+    --year: 1946;
+  }
+  to {
+    --year: var(--intro-year, 2026);
+  }
+}
+
+@keyframes hud-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+    filter: blur(6px);
+  }
+}
+
+@keyframes flood-shrink {
+  from {
+    clip-path: circle(150vmax at 50% 50%);
+  }
+  to {
+    clip-path: circle(0.095em at 50% 50%);
+  }
+}
+
+@keyframes header-in {
+  from {
+    transform: translateY(-110%);
+  }
+}
+
+/*
+ * data-intro：霜降りが画面を覆っている間（ピリオドに収まったら外れる。'skip' は早送り中）
+ * data-intro-played：イントロのぶん、ヒーローの文字やヘッダーの登場を遅らせる（登場し終えたら外れる）
+ */
+html[data-intro] .hero-hud {
+  display: grid;
+  animation: hud-out 0.45s ease-in 1.05s both;
+}
+
+html[data-intro] .hero-flood {
+  animation: flood-shrink 1.25s cubic-bezier(0.76, 0, 0.2, 1) 1.1s both;
+}
+
+html[data-intro='skip'] .hero-hud {
+  display: none;
+}
+
+html[data-intro-played] .hero {
+  --intro-offset: 1750;
+}
+
+html[data-intro-played] .site-header {
+  animation: header-in 1s var(--ease-out-expo) 1.9s both;
 }
 
 /* ─── 地図のルートアニメーション ─────────────────────────── */
@@ -395,6 +747,33 @@
     opacity: 0.15;
   }
 
+  /* 地図の右下に、選んだブランドの写真がめくれるように現れる */
+  .origin-photo {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    border-radius: 1.25rem;
+    box-shadow: 0 30px 60px -28px rgb(43 32 27 / 0.55);
+    opacity: 0;
+    clip-path: inset(100% 0 0 0 round 1.25rem);
+    transform: rotate(-4deg) translateY(8%);
+    transition:
+      clip-path 0.6s var(--ease-out-expo),
+      transform 0.8s var(--ease-out-expo),
+      opacity 0.3s ease;
+  }
+
+  .origin:has([data-origin-card='miyazaki']:is(:hover, :focus-visible))
+    [data-origin-photo='miyazaki'],
+  .origin:has([data-origin-card='kagawa']:is(:hover, :focus-visible)) [data-origin-photo='kagawa'],
+  .origin:has([data-origin-card='okayama']:is(:hover, :focus-visible))
+    [data-origin-photo='okayama'],
+  .origin:has([data-origin-card='onuma']:is(:hover, :focus-visible)) [data-origin-photo='onuma'] {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 1.25rem);
+    transform: rotate(3deg) translateY(0);
+  }
+
   .origin:has([data-origin-card='miyazaki']:is(:hover, :focus-visible))
     [data-origin-target='miyazaki'],
   .origin:has([data-origin-card='kagawa']:is(:hover, :focus-visible)) [data-origin-target='kagawa'],
@@ -405,7 +784,10 @@
   }
 }
 
-/* ─── View Transitions（ページ遷移）─────────────────────── */
+/* ─── View Transitions（ページ遷移）─────────────────────────
+ * 新しいページは、リンクを押した位置から円く広がって現れる（起点は TransitionOrigin が --vt-* に置く）。
+ * 古いページは少し暗く沈む。ヘッダーは固定のまま動かさない。
+ */
 
 ::view-transition-group(site-header) {
   animation: none;
@@ -420,26 +802,57 @@
   animation: none;
 }
 
-::view-transition-old(.page-fade) {
-  animation: 180ms ease-in both vt-out;
+::view-transition-group(.page-reveal) {
+  z-index: 2;
 }
 
-::view-transition-new(.page-fade) {
-  animation: 420ms var(--ease-out-expo) 120ms both vt-in;
+::view-transition-new(.page-reveal) {
+  animation: 820ms cubic-bezier(0.76, 0, 0.2, 1) both vt-reveal;
 }
 
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
+::view-transition-old(.page-recede) {
+  animation: 820ms cubic-bezier(0.76, 0, 0.2, 1) both vt-recede;
 }
 
-@keyframes vt-in {
+@keyframes vt-reveal {
   from {
-    opacity: 0;
-    transform: translateY(18px);
+    clip-path: circle(0 at var(--vt-x, 50vw) var(--vt-y, 50vh));
   }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50vw) var(--vt-y, 50vh));
+  }
+}
+
+@keyframes vt-recede {
+  to {
+    opacity: 0.6;
+    filter: brightness(0.7) saturate(0.8);
+  }
+}
+
+/* ─── なめらかなスクロール（Lenis）／カーソル ───────────────── */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ラベル付きカーソルが出る場所では、ふだんのカーソルを隠す */
+[data-cursor-ready] [data-cursor],
+[data-cursor-ready] [data-cursor] * {
+  cursor: none !important;
 }
 
 /* ─── Reduced motion ───────────────────────────────────── */
@@ -459,5 +872,20 @@
   ::view-transition-group(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+}
+
+/* ─── トップの目次 ───────────────────────────────────────── */
+
+@keyframes chapter-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-label {
+    animation: chapter-in 0.6s var(--ease-out-expo) both;
   }
 }

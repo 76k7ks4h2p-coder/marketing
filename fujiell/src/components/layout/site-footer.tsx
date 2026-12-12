@@ -1,21 +1,15 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
-import mascotBack from '@/assets/mascot/back.png'
 import { FujiMark } from '@/components/brand/logo'
+import { FooterMascot } from '@/components/layout/footer-mascot'
 import { ArrowIcon, ExternalIcon, PhoneIcon } from '@/components/ui/icons'
 import { COMPANY, NAV_ITEMS } from '@/content/site'
 
 export function SiteFooter() {
   return (
     <footer className="on-dark relative overflow-hidden bg-night text-cream">
-      {/* 背面を向いたマスコット：ページの終わりを「見送る」演出 */}
-      <Image
-        src={mascotBack}
-        alt=""
-        sizes="(min-width: 1024px) 220px, 140px"
-        className="pointer-events-none absolute right-[6%] bottom-0 h-auto w-[140px] translate-y-[18%] opacity-95 lg:w-[220px]"
-      />
+      {/* 背中を向けて見送るマスコット。最後まで読むと振り向き、押すと先頭へ戻る */}
+      <FooterMascot />
 
       <div className="relative container-x pt-20 pb-10 lg:pt-28">
         <div className="grid gap-14 lg:grid-cols-[1.2fr_1fr]">
@@ -24,9 +18,11 @@ export function SiteFooter() {
               aria-hidden="true"
               className="font-display text-[clamp(3.5rem,11vw,9.5rem)] leading-[0.85] tracking-[-0.03em] text-pink italic"
             >
-              Meat is
-              <br />
-              Meal.
+              <span className="text-wagyu text-wagyu-light -mx-[0.08em] px-[0.08em] pb-[0.06em]">
+                Meat is
+                <br />
+                Meal.
+              </span>
             </p>
             <div className="mt-10 flex items-center gap-4">
               <span className="grid size-14 place-items-center rounded-full bg-cream p-1.5 text-blue">

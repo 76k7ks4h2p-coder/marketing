@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import { Fraunces, Zen_Kaku_Gothic_New, Zen_Maru_Gothic } from 'next/font/google'
 
 import { FujiMarkSymbol } from '@/components/brand/logo'
+import { Cursor } from '@/components/effects/cursor'
+import { SmoothScroll } from '@/components/effects/smooth-scroll'
+import { TransitionOrigin } from '@/components/effects/transition-origin'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { ALLOW_INDEXING, COMPANY, SITE_URL } from '@/content/site'
@@ -65,6 +68,13 @@ export const viewport: Viewport = {
   themeColor: '#fbf6ee',
 }
 
+/**
+ * 初めてトップページを開いたときだけイントロを流す（同じタブでは 1 回だけ）。
+ * 最初の描画より前に <html data-intro> を立てる必要があるため、body の先頭で同期的に実行する。
+ * JS の読み込みが遅れても画面が止まらないよう、一定時間で必ず解除する。
+ */
+const INTRO_SCRIPT = `(function(){try{var d=document.documentElement,s=sessionStorage;if(location.pathname!=='/'||location.hash||s.getItem('fj-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;s.setItem('fj-intro','1');d.setAttribute('data-intro','');d.setAttribute('data-intro-played','');d.style.setProperty('--intro-year',String(new Date().getFullYear()));setTimeout(function(){d.removeAttribute('data-intro');d.removeAttribute('data-intro-played')},9000)}catch(e){}})()`
+
 const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -91,8 +101,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="ja"
       data-scroll-behavior="smooth"
       className={`${zenKaku.variable} ${zenMaru.variable} ${fraunces.variable}`}
+      // イントロ用の属性（data-intro / --intro-year）は描画前のスクリプトが付け外しする
+      suppressHydrationWarning
     >
       <body className="min-h-dvh antialiased">
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -111,6 +124,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
         </main>
         <SiteFooter />
+        <SmoothScroll />
+        <TransitionOrigin />
+        <Cursor />
       </body>
     </html>
   )

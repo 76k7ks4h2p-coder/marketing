@@ -35,7 +35,12 @@ export function ButtonLink({
   ...rest
 }: Common & Omit<ComponentProps<typeof Link>, 'className' | 'children'>) {
   return (
-    <Link href={href} className={`${BASE} ${VARIANTS[variant]} ${className}`} {...rest}>
+    <Link
+      href={href}
+      data-magnetic=""
+      className={`${BASE} ${VARIANTS[variant]} ${className}`}
+      {...rest}
+    >
       {children}
       {arrow ? (
         <ArrowIcon className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
@@ -56,6 +61,7 @@ export function ExternalButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      data-magnetic=""
       className={`${BASE} ${VARIANTS[variant]} ${className}`}
     >
       {children}

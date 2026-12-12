@@ -1,19 +1,20 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 
 /*
  * 霜降りマーブル（WebGL）
- * マスコットの毛並みと同じ「クリーム × ピンクの霜降り」を、ゆっくり流れる模様として描く。
- * カーソル（スマホではタップ）の位置で模様が渦を巻き、墨流しのようにかき混ぜられる。
+ * - cream：マスコットの毛並みと同じ「クリーム × ピンクの霜降り」
+ * - wagyu：赤身に脂（サシ）が網目状に入った、和牛の霜降り
+ * ゆっくり流れ続け、カーソル（スマホではタップ）の位置で墨流しのように渦を巻く。
  * - 画面外・タブ非表示の間は描画を止める
  * - 「視差効果を減らす」設定では 1 枚だけ描いて止める
- * - WebGL が使えない環境では、親要素の CSS 背景（bg-marble）がそのまま見える
+ * - WebGL が使えない環境では、親要素の CSS 背景がそのまま見える
  */
 
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
 
-const FRAG = `
+const HEAD = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -24,6 +25,7 @@ uniform float uTime;
 uniform vec2 uPointer;
 uniform float uStir;
 uniform float uScroll;
+uniform float uZoom;
 
 vec2 hash2(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -47,11 +49,11 @@ float fbm(vec2 p) {
 void main() {
   float aspect = uRes.x / uRes.y;
   vec2 uv = gl_FragCoord.xy / uRes;
-  vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 1.6;
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * SCALE / uZoom;
   p.y -= uScroll;
   float t = uTime * 0.03;
 
-  vec2 pp = (uPointer - 0.5) * vec2(aspect, 1.0) * 1.6;
+  vec2 pp = (uPointer - 0.5) * vec2(aspect, 1.0) * SCALE / uZoom;
   pp.y -= uScroll;
   vec2 d = p - pp;
   float sw = uStir * 2.2 * exp(-dot(d, d) * 1.6);
@@ -62,7 +64,11 @@ void main() {
   vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3 - t)));
   vec2 r = vec2(fbm(p + 2.4 * q + vec2(1.7 + t * 0.6, 9.2)), fbm(p + 2.4 * q + vec2(8.3, 2.8 - t * 0.4)));
   float f = fbm(p + 2.6 * r);
+`
 
+const CREAM = `
+#define SCALE 1.6
+${HEAD}
   // 文字の載る左上は淡く、右下ほど霜降りが濃くなる
   float bias = mix(-0.16, 0.1, smoothstep(0.05, 0.95, uv.x * 0.75 + (1.0 - uv.y) * 0.25));
   float blot = smoothstep(-0.02, 0.5, f + 0.32 * length(q) + 0.1 * r.y + bias);
@@ -79,11 +85,44 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`
 
+const WAGYU = `
+#define SCALE 2.4
+${HEAD}
+  // 赤身：深い赤〜明るい赤のゆらぎ
+  float tone = smoothstep(-0.35, 0.45, f + 0.45 * r.x - 0.2 * q.y);
+  vec3 col = mix(vec3(0.42, 0.06, 0.1), vec3(0.66, 0.12, 0.17), tone);
+  col = mix(col, vec3(0.78, 0.22, 0.24), smoothstep(0.6, 1.0, tone) * 0.5);
+
+  // サシ（脂）：太さの違う筋が網目状につながり、すき間に細かな霜が降る
+  vec2 w = p + 0.9 * q + 0.35 * r;
+  float density = smoothstep(-0.3, 0.3, q.x - 0.5 * q.y + 0.2);
+  float l1 = 1.0 - smoothstep(0.0, 0.065 * (0.6 + 0.6 * density), abs(noise(w * 1.9)));
+  float l2 = 1.0 - smoothstep(0.0, 0.048 * (0.5 + 0.7 * density), abs(noise(w * 4.0 + 7.1)));
+  float l3 = (1.0 - smoothstep(0.0, 0.04, abs(noise(w * 8.0 + 3.3)))) * density;
+  float fleck = smoothstep(0.28, 0.34, noise(w * 11.0 - 2.0)) * density;
+  float fat = smoothstep(0.04, 0.82, max(max(l1, l2 * 0.95), max(l3 * 0.8, fleck)));
+  // 脂はほんのり桃色に（背景のクリームと混ざって文字の形が崩れないように）
+  vec3 fatCol = mix(vec3(0.85, 0.47, 0.49), vec3(0.97, 0.83, 0.8), smoothstep(0.2, 0.9, fat));
+  col = mix(col, fatCol, fat);
+  gl_FragColor = vec4(col, 1.0);
+}`
+
+const SHADERS = { cream: CREAM, wagyu: WAGYU } as const
+
 /** 描画解像度（CSS ピクセルに対する倍率）。模様がやわらかいので低解像度で十分 */
-const RENDER_SCALE = 0.5
+const RENDER_SCALE = { cream: 0.5, wagyu: 0.6 } as const
 const FRAME_INTERVAL = 1000 / 40
 
-export function MarblingCanvas({ className = '' }: { className?: string }) {
+/** 外から模様を動かすための値（例：スクロールに合わせて寄っていく） */
+export type MarblingControl = { zoom: number }
+
+type Props = {
+  className?: string
+  variant?: keyof typeof SHADERS
+  control?: RefObject<MarblingControl>
+}
+
+export function MarblingCanvas({ className = '', variant = 'cream', control }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
 
@@ -108,7 +147,7 @@ export function MarblingCanvas({ className = '' }: { className?: string }) {
       return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null
     }
     const vs = compile(gl.VERTEX_SHADER, VERT)
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG)
+    const fs = compile(gl.FRAGMENT_SHADER, SHADERS[variant])
     const program = gl.createProgram()
     if (!vs || !fs || !program) return
     gl.attachShader(program, vs)
@@ -130,10 +169,12 @@ export function MarblingCanvas({ className = '' }: { className?: string }) {
       pointer: gl.getUniformLocation(program, 'uPointer'),
       stir: gl.getUniformLocation(program, 'uStir'),
       scroll: gl.getUniformLocation(program, 'uScroll'),
+      zoom: gl.getUniformLocation(program, 'uZoom'),
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const seed = 18 + Math.random() * 40 // 訪れるたびに少し違う模様から始まる
+    const scale = RENDER_SCALE[variant]
     const state = {
       raf: 0,
       last: 0,
@@ -147,8 +188,8 @@ export function MarblingCanvas({ className = '' }: { className?: string }) {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
-      const w = Math.max(1, Math.round(rect.width * RENDER_SCALE))
-      const h = Math.max(1, Math.round(rect.height * RENDER_SCALE))
+      const w = Math.max(1, Math.round(rect.width * scale))
+      const h = Math.max(1, Math.round(rect.height * scale))
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w
         canvas.height = h
@@ -167,6 +208,7 @@ export function MarblingCanvas({ className = '' }: { className?: string }) {
       gl.uniform2f(u.pointer, state.pointer.x, state.pointer.y)
       gl.uniform1f(u.stir, state.stir)
       gl.uniform1f(u.scroll, reduced ? 0 : Math.max(0, -rect.top / Math.max(1, rect.height)) * 0.8)
+      gl.uniform1f(u.zoom, Math.max(0.2, control?.current.zoom ?? 1))
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
 
@@ -250,7 +292,7 @@ export function MarblingCanvas({ className = '' }: { className?: string }) {
       gl.deleteProgram(program)
       gl.deleteBuffer(buf)
     }
-  }, [])
+  }, [variant, control])
 
   return (
     <canvas

@@ -1,3 +1,5 @@
+import Image from 'next/image'
+
 import { BRANDS, type BrandPlace } from '@/content/brands'
 import {
   JAPAN_MAP_DOTS,
@@ -120,7 +122,45 @@ function Label({
   )
 }
 
-export function OriginMap({ className = '' }: { className?: string }) {
+/**
+ * 地図の右下（太平洋側の余白）に出る、ブランドの写真。
+ * 一覧の項目にカーソル（キーボードのフォーカス）を合わせたものだけが現れる（CSS の :has() のみ）。
+ */
+function OriginPhotos() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute right-[-2%] bottom-[3%] hidden aspect-[4/3] w-[48%] [@media(hover:hover)]:block"
+    >
+      {BRANDS.map((b) => (
+        <div key={b.id} data-origin-photo={b.place} className="origin-photo">
+          <Image
+            src={b.cover}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 17rem, 40vw"
+            className="object-cover"
+          />
+          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-night/80 to-transparent px-4 pt-8 pb-3 text-cream">
+            <span className="block font-display text-[0.7rem] tracking-[0.14em] uppercase opacity-80">
+              {b.en}
+            </span>
+            <span className="block font-maru text-base font-bold">{b.name}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function OriginMap({
+  className = '',
+  photos = false,
+}: {
+  className?: string
+  /** 一覧にカーソルを合わせたブランドの写真を、地図の右下に出す */
+  photos?: boolean
+}) {
   const { width, height } = JAPAN_MAP_VIEWBOX
   const routes: { place: Exclude<BrandPlace, 'fukuyama'>; d: string }[] = [
     { place: 'miyazaki', d: arc(P.miyazaki, P.fukuyama, -0.28) },
@@ -222,6 +262,8 @@ export function OriginMap({ className = '' }: { className?: string }) {
           tone="blue"
         />
       </svg>
+
+      {photos ? <OriginPhotos /> : null}
 
       {/* 瀬戸内の拡大図 */}
       <figcaption className="sr-only">{description}</figcaption>

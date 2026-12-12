@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
 import mascotDiag from '@/assets/mascot/diag-front-right.png'
+import { scrollToY } from '@/components/effects/smooth-scroll'
 import { ArrowIcon } from '@/components/ui/icons'
 import { JOURNEY_STEPS } from '@/content/facility'
 
@@ -111,7 +112,7 @@ export function ProcessJourney() {
     const offset = card.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft)
     if (pinned) {
       const top = window.scrollY + section.getBoundingClientRect().top
-      window.scrollTo({ top: top + Math.min(dist.current, Math.max(0, offset)), behavior })
+      scrollToY(top + Math.min(dist.current, Math.max(0, offset)))
     } else {
       viewport.scrollTo({ left: offset, behavior })
     }

@@ -100,7 +100,7 @@ export function SiteHeader() {
     <>
       <header
         style={{ viewTransitionName: 'site-header' }}
-        className={`fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-out-expo ${
+        className={`site-header fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-out-expo ${
           hidden && !open ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
@@ -165,6 +165,7 @@ export function SiteHeader() {
               </a>
               <Link
                 href="/contact/"
+                data-magnetic=""
                 className="hidden h-11 items-center gap-2 rounded-full bg-blue px-5 text-[0.92rem] font-bold tracking-[0.08em] text-white shadow-[0_8px_24px_-10px_rgb(0_94_194/0.8)] transition hover:-translate-y-0.5 hover:bg-blue-deep md:inline-flex"
               >
                 お問い合わせ

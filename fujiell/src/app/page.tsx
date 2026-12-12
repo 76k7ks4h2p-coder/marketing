@@ -8,12 +8,13 @@ import factoryStaff from '@/assets/photos/factory-staff.jpg'
 import office from '@/assets/photos/office.jpg'
 import team from '@/assets/photos/team.jpg'
 import { CountUp } from '@/components/effects/count-up'
-import { MarblingCanvas } from '@/components/effects/marbling-canvas'
 import { Marquee } from '@/components/effects/marquee'
 import { ScrollWords } from '@/components/effects/scroll-words'
+import { ChapterIndex } from '@/components/home/chapter-index'
+import { HomeHero } from '@/components/home/home-hero'
 import { ProcessJourney } from '@/components/home/process-journey'
 import { OriginMap } from '@/components/map/origin-map'
-import { MascotTurntable } from '@/components/mascot/mascot-turntable'
+import { MascotSqueeze } from '@/components/mascot/mascot-squeeze'
 import { ButtonLink } from '@/components/ui/button'
 import { ArrowIcon, PhoneIcon } from '@/components/ui/icons'
 import { Phrase } from '@/components/ui/phrase'
@@ -36,123 +37,8 @@ export default function HomePage() {
   return (
     <>
       {/* ─── Hero ─────────────────────────────────────────── */}
-      <section
-        id="hero"
-        aria-labelledby="hero-title"
-        className="relative isolate overflow-clip bg-marble"
-      >
-        <MarblingCanvas className="absolute inset-0 -z-10 size-full" />
-        <div className="container-x grid min-h-[100svh] items-center gap-6 pt-28 pb-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pt-28 lg:pb-20">
-          <div className="relative z-10">
-            <p className="intro-rise flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-ink-2 uppercase md:text-sm">
-              <span className="h-px w-8 bg-ink/40" aria-hidden="true" />
-              Since 1946 — Fukuyama, Hiroshima
-            </p>
-            <h1 id="hero-title" className="mt-5">
-              <span
-                className="block font-display text-[clamp(3.9rem,10.5vw,9.6rem)] leading-[0.86] font-normal tracking-[-0.035em] text-ink italic"
-                style={{ fontVariationSettings: "'SOFT' 100, 'WONK' 1" }}
-              >
-                <span className="intro-clip">
-                  <span style={{ '--d': 80 } as React.CSSProperties}>Meat is</span>
-                </span>
-                <br />
-                <span className="intro-clip">
-                  <span style={{ '--d': 200 } as React.CSSProperties}>
-                    Meal<span className="text-pink-deep">.</span>
-                  </span>
-                </span>
-              </span>
-              <span
-                className="intro-rise palt mt-6 block font-maru text-[clamp(1.45rem,2.9vw,2.4rem)] leading-[1.5] font-bold"
-                style={{ '--d': 420 } as React.CSSProperties}
-              >
-                お肉は、だれかの
-                <span className="relative inline-block">
-                  <span className="relative z-10">“ごはん”</span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-[0.12em] -z-0 h-[0.38em] rounded-full bg-pink/70"
-                  />
-                </span>
-                になる。
-              </span>
-            </h1>
-            <p
-              className="intro-rise mt-6 max-w-[34rem] text-[0.98rem] text-ink-2 md:text-[1.05rem]"
-              style={{ '--d': 520 } as React.CSSProperties}
-            >
-              1946年の創業から{years}
-              年。広島県福山市・神辺町の自社工場で、生産から加工、販売まで一貫して管理し、安全で高品質な牛肉を食卓へお届けしています。
-            </p>
-            <div
-              className="intro-rise mt-9 flex flex-wrap gap-3"
-              style={{ '--d': 620 } as React.CSSProperties}
-            >
-              <ButtonLink href="/brand/">取扱ブランドを見る</ButtonLink>
-              <ButtonLink href="/contact/" variant="outline">
-                お取引のご相談
-              </ButtonLink>
-            </div>
-          </div>
-
-          {/* お皿の上のマスコット */}
-          <div className="relative mx-auto w-[min(86vw,33rem)] lg:mr-0 lg:w-[min(42vw,36rem)]">
-            <div
-              className="intro-rise relative aspect-square"
-              style={{ '--d': 260 } as React.CSSProperties}
-            >
-              <div
-                aria-hidden="true"
-                className="absolute inset-[7%] rounded-full bg-paper shadow-[0_50px_90px_-40px_rgb(120_50_40/0.45),inset_0_-14px_30px_-10px_rgb(43_32_27/0.08)]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-[13%] rounded-full ring-1 [box-shadow:inset_0_6px_20px_rgb(43_32_27/0.05)] ring-ink/8"
-              />
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 200 200"
-                className="absolute inset-0 size-full animate-[plate-spin_60s_linear_infinite] text-ink-2"
-              >
-                <defs>
-                  <path id="plate-ring" d="M100 100m-95 0a95 95 0 1 1 190 0a95 95 0 1 1-190 0" />
-                </defs>
-                <text
-                  className="font-display"
-                  fontSize="7.4"
-                  letterSpacing="3.1"
-                  fill="currentColor"
-                >
-                  <textPath href="#plate-ring">
-                    MEAT IS MEAL · SINCE 1946 · FUJIELL · FUKUYAMA, HIROSHIMA · QUALITY BEEF ·
-                  </textPath>
-                </text>
-              </svg>
-              <div className="absolute bottom-[12%] left-1/2 w-[66%] -translate-x-1/2">
-                <MascotTurntable
-                  priority
-                  followPointer
-                  scrollTargetId="hero"
-                  scrollDegrees={360}
-                  label={`フジエール公式マスコット「${MASCOT.name}」`}
-                  sizes="(min-width: 1024px) 26rem, 62vw"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[0.65rem] tracking-[0.3em] text-ink-2 uppercase md:flex"
-        >
-          Scroll
-          <span className="relative block h-10 w-px overflow-clip bg-ink/15">
-            <span className="absolute inset-x-0 top-0 h-1/2 animate-[scroll-cue_2s_var(--ease-out-expo)_infinite] bg-ink" />
-          </span>
-        </div>
-      </section>
+      <HomeHero years={years} mascotLabel={`フジエール公式マスコット「${MASCOT.name}」`} />
+      <ChapterIndex />
 
       {/* ─── ブランドの帯 ───────────────────────────────────── */}
       <Marquee
@@ -209,6 +95,7 @@ export default function HomePage() {
               src={factoryStaff}
               alt="工場の前に並ぶフジエールのスタッフ"
               fill
+              data-parallax=""
               sizes="(min-width: 768px) 58vw, 92vw"
               placeholder="blur"
               className="object-cover"
@@ -222,6 +109,7 @@ export default function HomePage() {
               src={cutting}
               alt="牛肉のブロックを切り分けるスタッフ"
               fill
+              data-parallax=""
               sizes="(min-width: 768px) 40vw, 46vw"
               placeholder="blur"
               className="object-cover"
@@ -235,6 +123,7 @@ export default function HomePage() {
               src={office}
               alt="フジエールの事務所"
               fill
+              data-parallax=""
               sizes="(min-width: 768px) 40vw, 46vw"
               placeholder="blur"
               className="object-cover"
@@ -305,49 +194,59 @@ export default function HomePage() {
           title="産地から、福山へ。"
           lead="豊かな自然環境が生み出す牛肉の真髄を追求し、厳選したブランド牛をお客様のもとへお届けしています。"
         />
-        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
-          <OriginMap className="mx-auto w-full max-w-[34rem] lg:sticky lg:top-28" />
-          <ul className="grid gap-4 sm:grid-cols-2 md:gap-5">
-            {BRANDS.map((b) => (
-              <li key={b.id} data-reveal>
+        <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+          <OriginMap photos className="mx-auto w-full max-w-[34rem] lg:sticky lg:top-28" />
+          {/* 大きな文字の目次。カーソルを合わせると、地図の産地とルート・写真が浮かび上がる */}
+          <ol className="border-t border-ink/15">
+            {BRANDS.map((b, i) => (
+              <li key={b.id} className="border-b border-ink/15">
                 <Link
                   href={`/brand/#${b.id}`}
                   data-origin-card={b.place}
-                  className="group flex h-full flex-col overflow-clip rounded-[1.5rem] bg-paper ring-1 ring-line transition duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgb(43_32_27/0.4)]"
+                  className="group relative grid grid-cols-[4.25rem_1fr_auto] items-center gap-x-4 py-5 sm:gap-x-6 md:py-7 [@media(hover:hover)]:grid-cols-[2.25rem_1fr_auto]"
                 >
-                  <div className="relative aspect-[4/3] overflow-clip bg-cream-2">
-                    <Image
-                      src={b.cover}
-                      alt={b.coverAlt}
-                      fill
-                      sizes="(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 92vw"
-                      className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-105"
-                    />
-                    <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-paper/90 px-3 py-1 text-xs font-bold backdrop-blur">
-                      <span className="size-2 rounded-full bg-pink-deep" aria-hidden="true" />
+                  <span
+                    aria-hidden="true"
+                    className="tnum hidden font-display text-sm text-ink-3 italic [@media(hover:hover)]:block"
+                  >
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="relative aspect-square overflow-clip rounded-2xl bg-cream-2 [@media(hover:hover)]:hidden">
+                    <Image src={b.cover} alt="" fill sizes="68px" className="object-cover" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                      <span className="font-maru text-[clamp(1.55rem,3.2vw,2.75rem)] leading-tight font-black tracking-[0.04em] transition-[color,translate] duration-500 ease-out-expo group-hover:translate-x-1.5 group-hover:text-pink-deep group-focus-visible:text-pink-deep">
+                        {b.name}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="font-display text-sm text-ink-3 italic max-sm:hidden"
+                      >
+                        {b.en}
+                      </span>
+                    </span>
+                    <span className="mt-1.5 block text-[0.84rem] leading-relaxed text-ink-2">
+                      {b.catch}
+                    </span>
+                  </span>
+                  <span className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <span className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap sm:text-sm">
+                      <span aria-hidden="true" className="size-2 rounded-full bg-pink-deep" />
                       {b.origin}
                     </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-5 md:p-6">
-                    <p
-                      aria-hidden="true"
-                      className="font-display text-xs tracking-[0.14em] text-ink-3 uppercase"
-                    >
-                      {b.en}
-                    </p>
-                    <h3 className="mt-1 text-xl">{b.name}</h3>
-                    <p className="mt-2 flex-1 text-[0.85rem] leading-relaxed text-ink-2">
-                      {b.catch}
-                    </p>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-blue">
-                      くわしく見る
-                      <ArrowIcon className="size-3.5 transition-transform group-hover:translate-x-1" />
+                    <span className="grid size-10 place-items-center rounded-full ring-1 ring-ink/15 transition duration-300 group-hover:bg-ink group-hover:text-cream group-hover:ring-ink md:size-12">
+                      <ArrowIcon className="size-4 transition-transform duration-300 group-hover:-rotate-45" />
                     </span>
-                  </div>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-pink-deep transition-transform duration-700 ease-out-expo group-hover:scale-x-100"
+                  />
                 </Link>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       </section>
 
@@ -365,12 +264,7 @@ export default function HomePage() {
               aria-hidden="true"
               className="absolute inset-[-8%] rounded-full bg-[radial-gradient(closest-side,var(--color-paper),transparent)]"
             />
-            <MascotTurntable
-              autoRotate
-              label={`公式マスコット「${MASCOT.name}」`}
-              sizes="(min-width: 768px) 24rem, 78vw"
-              className="relative"
-            />
+            <MascotSqueeze name={MASCOT.name} />
           </div>
           <div className="md:order-1">
             <SectionHeading
@@ -384,8 +278,8 @@ export default function HomePage() {
               }
               lead={
                 <p>
-                  霜降りもようのふわふわボディに、胸には創業の年「1946」のバッジ。フジエールの公式マスコットです。ドラッグして、ぐるっと
-                  360° 眺めてみてください。
+                  霜降りもようのふわふわボディに、胸には創業の年「1946」のバッジ。フジエールの公式マスコットです。押すと「ぎゅっ」、ドラッグすれば
+                  360° ぐるっと回ります。
                 </p>
               }
             />
