@@ -1,0 +1,4 @@
+# このディレクトリを独立したワークスペースとして扱う（リポジトリ直下の OwnerBase とは依存を共有しない）
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver

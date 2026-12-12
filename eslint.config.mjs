@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     'build/**',
     'next-env.d.ts',
     'coverage/**',
+    // 独立した別プロジェクト（フジエールのサイト）。自身の設定で lint する
+    'fujiell/**',
   ]),
 ])
 
